@@ -223,8 +223,26 @@ fi
 rm -f "$tmp_schema"
 
 tmp_pol=$(mktemp)
-if curl -fsS --max-time 20 -o "$tmp_pol" "$POLICIES_URL" 2>/dev/null; then
-  prefixes=$(sed -n '/let allowedPrefixes = \[/,/\];/p' "$tmp_pol" | grep -o '"[^"]*"' | tr -d '"')
+pol_source=""
+# unzip exits 2 on omni.ja while still extracting correctly; judge the output.
+if [ -n "$firefox_dir" ] && command -v unzip >/dev/null 2>&1; then
+  unzip -p "$firefox_dir/browser/omni.ja" modules/policies/Policies.sys.mjs \
+    > "$tmp_pol" 2>/dev/null || true
+fi
+if [ -s "$tmp_pol" ]; then
+  pol_source="the installed Firefox"
+elif curl -fsS --max-time 20 -o "$tmp_pol" "$POLICIES_URL" 2>/dev/null; then
+  pol_source="the gecko-dev mirror, which may lag your Firefox"
+fi
+
+if [ -z "$pol_source" ]; then
+  skipped "every preference is on Firefox's allowlist" "no local Policies.sys.mjs and no network"
+else
+  printf '     allowlist from: %s\n' "$pol_source"
+  # Matched without the declaration keyword on purpose: Firefox has spelled
+  # this both let and const, and pinning the keyword turns a real check into a
+  # silent skip the next time it changes.
+  prefixes=$(sed -n '/allowedPrefixes = \[/,/\];/p' "$tmp_pol" | grep -o '"[^"]*"' | tr -d '"')
   if [ -z "$prefixes" ]; then
     skipped "every preference is on Firefox's allowlist" "could not parse allowedPrefixes"
   else
@@ -239,8 +257,6 @@ if curl -fsS --max-time 20 -o "$tmp_pol" "$POLICIES_URL" 2>/dev/null; then
     done
     check "every preference is on Firefox's allowlist" "" "$bad"
   fi
-else
-  skipped "every preference is on Firefox's allowlist" "could not fetch Policies.sys.mjs"
 fi
 rm -f "$tmp_pol"
 
@@ -257,12 +273,6 @@ section "preferences against the installed Firefox"
 # typo or a removed pref. It cannot prove absence, though, because some names
 # are assembled at build time and appear in neither, so a name that is not
 # found is reported rather than failed.
-firefox_dir=$(
-  for d in /usr/lib/firefox /usr/lib64/firefox /opt/firefox /usr/lib/firefox-esr \
-           "${FOXPRIVACY_FIREFOX_DIR:-}" /Applications/Firefox.app/Contents/Resources; do
-    [ -n "$d" ] && [ -f "$d/omni.ja" ] && { printf '%s' "$d"; break; }
-  done
-)
 
 if [ -z "$firefox_dir" ]; then
   skipped "every preference is known to the installed Firefox" "no Firefox installation found"
