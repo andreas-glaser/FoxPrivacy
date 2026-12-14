@@ -374,11 +374,11 @@ check "two features merge into one nested policy" "false" \
   "$(printf '%s' "$std" | jget policies.FirefoxHome.Stories)"
 check "nested policies are not empty objects" "4" \
   "$(printf '%s' "$std" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["policies"]["FirefoxHome"]))')"
-
 check "three deep policies nest rather than flatten" "blocked" \
   "$(printf '%s' "$std" | jget policies.AIControls.SidebarChatbot.Value)"
 check "a three deep group is not an empty object" "2" \
   "$(printf '%s' "$std" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["policies"]["AIControls"]["SidebarChatbot"]))')"
+
 check "preferences carry a value and a status" "true" \
   "$(printf '%s' "$std" | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin)["policies"]["Preferences"]["privacy.globalprivacycontrol.enabled"]["Value"]))')"
 check "preference status is default" "default" \
@@ -392,6 +392,35 @@ check "standard leaves captive portal detection alone" "null" \
   "$(printf '%s' "$std" | jget policies.CaptivePortal)"
 check "tracking protection is not locked" "false" \
   "$(printf '%s' "$std" | jget policies.EnableTrackingProtection.Locked)"
+
+# Firefox ignores GenerativeAI outright once AIControls is present, and
+# GenerativeAI never reached speech recognition or generated widgets at all.
+check "the superseded GenerativeAI policy is gone" "null" \
+  "$(printf '%s' "$strict" | jget policies.GenerativeAI)"
+check "the AI chatbot is blocked" "blocked" \
+  "$(printf '%s' "$std" | jget policies.AIControls.SidebarChatbot.Value)"
+check "on-device speech recognition is blocked" "blocked" \
+  "$(printf '%s' "$std" | jget policies.AIControls.SpeechRecognition.Value)"
+check "AI generated widgets are blocked" "blocked" \
+  "$(printf '%s' "$std" | jget policies.AIControls.CustomWidgets.Value)"
+check "AI features are left unlocked" "false" \
+  "$(printf '%s' "$std" | jget policies.AIControls.SidebarChatbot.Locked)"
+check "standard leaves page translation alone" "null" \
+  "$(printf '%s' "$std" | jget policies.AIControls.Translations.Value)"
+check "strict blocks page translation too" "blocked" \
+  "$(printf '%s' "$strict" | jget policies.AIControls.Translations.Value)"
+
+# Both profiles stop trackers probing the home network; only strict makes every
+# other site ask first. These three pin the single place where a strict feature
+# overrides a standard one, which depends on the order of the manifest.
+check "local network access protection is on" "true" \
+  "$(printf '%s' "$std" | jget policies.LocalNetworkAccess.Enabled)"
+check "both profiles block local network trackers" "true" \
+  "$(printf '%s' "$std" | jget policies.LocalNetworkAccess.BlockTrackers)"
+check "standard does not prompt for local network access" "false" \
+  "$(printf '%s' "$std" | jget policies.LocalNetworkAccess.EnablePrompting)"
+check "strict prompts for local network access" "true" \
+  "$(printf '%s' "$strict" | jget policies.LocalNetworkAccess.EnablePrompting)"
 
 for k in DisableAppUpdate AppUpdateURL ManualAppUpdateOnly DisableAccounts \
          DisableFirefoxAccounts PasswordManagerEnabled; do

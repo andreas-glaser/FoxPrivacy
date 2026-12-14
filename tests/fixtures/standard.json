@@ -52,6 +52,12 @@
       }
     },
     "NetworkPrediction": false,
+    "LocalNetworkAccess": {
+      "Enabled": true,
+      "BlockTrackers": true,
+      "EnablePrompting": false,
+      "Locked": false
+    },
     "EnableTrackingProtection": {
       "Value": true,
       "Cryptomining": true,

@@ -41,6 +41,7 @@ each of those has a cost worth reading first.
 | `default-browser-agent` | Disables the scheduled Windows task that reports your default browser choice to Mozilla. No effect on Linux or macOS. | Nothing you would notice. |
 | `ai-features` | Turns off the AI chatbot sidebar, link preview summaries, smart tab groups, smart windows, speech recognition, and AI generated widgets. | Nothing you would notice. |
 | `network-prediction` | Stops Firefox resolving, connecting to, and fetching pages you have not asked for. | Nothing you would notice. |
+| `local-network-access` | Stops known trackers reaching the devices on your home network, a probe used to fingerprint you and to map what you own. | Nothing you would notice. |
 | `global-privacy-control` | Sends the Global Privacy Control signal, a legally recognised do-not-sell-my-data request in some jurisdictions. | Nothing you would notice. |
 | `tracking-protection` | Keeps tracking protection on and adds cryptominer, fingerprinter, and email tracker blocking. Left unlocked so you can still make a per-site exception. | Nothing you would notice. |
 | `home-stories` | Removes the recommended articles section, not just the sponsored entries in it. That section is fetched from Mozilla every time you open a tab. | The new tab page shows only your own shortcuts. |
@@ -66,6 +67,7 @@ each of those has a cost worth reading first.
 | `default-browser-agent` | `DisableDefaultBrowserAgent` |
 | `ai-features` | `AIControls.SidebarChatbot.Value`, `AIControls.SidebarChatbot.Locked`, `AIControls.LinkPreviewKeyPoints.Value`, `AIControls.LinkPreviewKeyPoints.Locked`, `AIControls.SmartTabGroups.Value`, `AIControls.SmartTabGroups.Locked`, `AIControls.SmartWindow.Value`, `AIControls.SmartWindow.Locked`, `AIControls.SpeechRecognition.Value`, `AIControls.SpeechRecognition.Locked`, `AIControls.CustomWidgets.Value`, `AIControls.CustomWidgets.Locked` |
 | `network-prediction` | `NetworkPrediction`, `network.prefetch-next` |
+| `local-network-access` | `LocalNetworkAccess.Enabled`, `LocalNetworkAccess.BlockTrackers`, `LocalNetworkAccess.EnablePrompting`, `LocalNetworkAccess.Locked` |
 | `global-privacy-control` | `privacy.globalprivacycontrol.enabled` |
 | `tracking-protection` | `EnableTrackingProtection.Value`, `EnableTrackingProtection.Cryptomining`, `EnableTrackingProtection.Fingerprinting`, `EnableTrackingProtection.EmailTracking`, `EnableTrackingProtection.Locked` |
 | `home-stories` | `FirefoxHome.Stories` |
@@ -88,6 +90,7 @@ each of those has a cost worth reading first.
 | `referrer-trimming` | Sends only the site name, not the full page address, when you follow a link to another site. | A few sites that inspect the full referring URL may misbehave. |
 | `webrtc-local-ip` | Stops video call code discovering your machine's local network addresses. Calls still work; this is not a WebRTC kill switch. | Some calls take longer to connect, or fail on unusual network setups. |
 | `https-only` | Makes Firefox use HTTPS everywhere and warn before falling back to unencrypted HTTP. | Sites that are still HTTP only show a warning you have to click through. |
+| `local-network-prompt` | Makes every website ask before it can reach a device on your home network, rather than only blocking the trackers that do it. | A site that legitimately talks to a printer, a NAS, or a server on your own machine asks permission the first time. |
 
 ### Strict profile additions, policies and preferences used
 
@@ -101,6 +104,7 @@ each of those has a cost worth reading first.
 | `referrer-trimming` | `network.http.referer.XOriginTrimmingPolicy` |
 | `webrtc-local-ip` | `media.peerconnection.ice.default_address_only` |
 | `https-only` | `HttpsOnlyMode` |
+| `local-network-prompt` | `LocalNetworkAccess.EnablePrompting` |
 
 ## What is deliberately not here
 
