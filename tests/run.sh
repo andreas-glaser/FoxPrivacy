@@ -91,8 +91,10 @@ check "preference statuses are valid" "" \
 check "no policy line smuggles in Preferences" "" \
   "$(grep -c '^policy: Preferences' "$MANIFEST" | grep -v '^0$' || printf '')"
 
-check "policy keys nest at most two deep" "" \
-  "$(sed -n 's/^policy: \([^ ]*\) =.*/\1/p' "$MANIFEST" | grep -E '\..*\.' | tr '\n' ' ' | sed 's/ $//')"
+# Four is how deep Firefox's own schema goes (ContentAnalysis). Deeper than
+# that is a typo, and a typo in a policy path is ignored by the browser.
+check "policy keys nest no deeper than Firefox's schema" "" \
+  "$(sed -n 's/^policy: \([^ ]*\) =.*/\1/p' "$MANIFEST" | awk -F. 'NF > 4' | tr '\n' ' ' | sed 's/ $//')"
 
 check "no value contains a quote or backslash" "" \
   "$(grep -nE '^(policy|pref): .*["\\]' "$MANIFEST" | tr '\n' ' ' | sed 's/ $//')"
@@ -395,7 +397,7 @@ check "an unknown feature id is rejected" "1" "$?"
 
 # A malformed manifest must stop the build, not produce a half written policy.
 broken=$(mktemp)
-printf 'feature: x\nname: X\nsummary: X\ncost:\npresets: standard\npolicy: A.B.C = true\n' > "$broken"
+printf 'feature: x\nname: X\nsummary: X\ncost:\npresets: standard\npolicy: A.B.C.D.E = true\n' > "$broken"
 FOXPRIVACY_MANIFEST="$broken" "$INSTALLER" --profile standard --dry-run >/dev/null 2>&1
 check "a too-deeply nested policy is refused" "1" "$?"
 printf 'feature: x\nname: X\nsummary: X\ncost:\npresets: standard\npref: browser.x = 1 bogus\n' > "$broken"

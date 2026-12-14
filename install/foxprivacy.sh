@@ -116,34 +116,58 @@ AWK_BUILD='
     return "\"" v "\""
   }
 
-  function addpolicy(v,   ei, path, value, di, top, child) {
+  function addpolicy(v,   ei, path, value, np, parts, i, parent, node, full) {
     ei = index(v, " = ")
     if (ei == 0) fail("policy line is not <key> = <value>: " v)
     path = substr(v, 1, ei - 1)
     value = substr(v, ei + 3)
-    di = index(path, ".")
-    if (di == 0) { top = path; child = "" }
-    else {
-      top = substr(path, 1, di - 1); child = substr(path, di + 1)
-      if (index(child, ".") > 0) fail("policy keys nest at most two deep: " path)
-    }
-    if (!(top in seentop)) { seentop[top] = 1; toporder[++ntop] = top }
-    if (child == "") {
-      if (top in haschild) fail("policy " top " is used both as a value and as a group")
-      isleaf[top] = 1; leafval[top] = value
-    } else {
-      if (top in isleaf) fail("policy " top " is used both as a value and as a group")
-      haschild[top] = 1
-      if (!((top SUBSEP child) in seensub)) {
-        seensub[top SUBSEP child] = 1
-        # The increment is its own statement on purpose. Inside a concatenation
-        # mawk parses "top SUBSEP ++subn[top]" as two additions, the increment
-        # never happens, and every nested policy silently becomes {}.
-        subn[top] = subn[top] + 1
-        suborder[top SUBSEP subn[top]] = child
+    np = split(path, parts, ".")
+    if (np > maxdepth) fail("policy keys nest at most " maxdepth " deep: " path)
+    if (parts[1] == "Preferences") fail("use pref: lines, not a Preferences policy")
+    parent = ""
+    for (i = 1; i <= np; i++) {
+      node = parts[i]
+      if (node == "") fail("policy key has an empty path component: " path)
+      full = (parent == "" ? node : parent "." node)
+      if (i < np) {
+        if (full in isleaf) fail("policy " full " is used both as a value and as a group")
+        hasgroup[full] = 1
+      } else {
+        if (full in hasgroup) fail("policy " full " is used both as a value and as a group")
+        isleaf[full] = 1
+        leafval[full] = value
       }
-      subval[top SUBSEP child] = value
+      if (!((parent SUBSEP node) in seenchild)) {
+        seenchild[parent SUBSEP node] = 1
+        # The increment is its own statement on purpose. Inside a concatenation
+        # mawk parses "parent SUBSEP ++childn[parent]" as two additions, the
+        # increment never happens, and every nested policy silently becomes {}.
+        childn[parent] = childn[parent] + 1
+        childorder[parent SUBSEP childn[parent]] = node
+      }
+      parent = full
     }
+  }
+
+  function pad(n,   s, i) { s = ""; for (i = 0; i < n; i++) s = s " "; return s }
+
+  # render and children call each other to walk the tree to whatever depth the
+  # manifest declared. A policy group is only ever a group of keys, so the two
+  # cases are a value and a brace.
+  function render(full, node, indent,   p) {
+    p = pad(indent)
+    if (full in isleaf) return p "\"" node "\": " jval(leafval[full])
+    return p "\"" node "\": {\n" children(full, indent + 2) p "}"
+  }
+
+  function children(prefix, indent,   out, i, node, full) {
+    out = ""
+    for (i = 1; i <= childn[prefix]; i++) {
+      node = childorder[prefix SUBSEP i]
+      full = (prefix == "" ? node : prefix "." node)
+      out = out render(full, node, indent) (i < childn[prefix] ? ",\n" : "\n")
+    }
+    return out
   }
 
   function addpref(v,   ei, name, rest, sp, value, status) {
@@ -164,7 +188,10 @@ AWK_BUILD='
   BEGIN {
     n = split(want, w, " ")
     for (i = 1; i <= n; i++) sel[w[i]] = 1
-    ntop = 0; npref = 0; nfrag = 0; failed = 0
+    npref = 0; nfrag = 0; failed = 0
+    # Firefox own schema nests four deep at its deepest (ContentAnalysis).
+    # Anything past that is a typo rather than a policy.
+    maxdepth = 4
   }
 
   /^[ \t]*#/ { next }
@@ -181,20 +208,10 @@ AWK_BUILD='
 
   END {
     if (failed) exit 3
-    for (i = 1; i <= ntop; i++) {
-      top = toporder[i]
-      if (top == "Preferences") fail("use pref: lines, not a Preferences policy")
-      if (top in isleaf) frag = "    \"" top "\": " jval(leafval[top])
-      else {
-        frag = "    \"" top "\": {\n"
-        for (j = 1; j <= subn[top]; j++) {
-          c = suborder[top SUBSEP j]
-          frag = frag "      \"" c "\": " jval(subval[top SUBSEP c])
-          frag = frag (j < subn[top] ? ",\n" : "\n")
-        }
-        frag = frag "    }"
-      }
-      frags[++nfrag] = frag
+    root = ""
+    for (i = 1; i <= childn[root]; i++) {
+      top = childorder[root SUBSEP i]
+      frags[++nfrag] = render(top, top, 4)
     }
     if (npref > 0) {
       frag = "    \"Preferences\": {\n"

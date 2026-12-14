@@ -206,15 +206,47 @@ function ConvertTo-JsonValue {
     return '"' + $Raw + '"'
 }
 
+# render and format call each other to walk the policy tree to whatever depth
+# the manifest declared, mirroring the awk in foxprivacy.sh exactly.
+function Format-PolicyNode {
+    param([string]$Full, [string]$Node, [int]$Indent, [hashtable]$Tree)
+
+    $p = ' ' * $Indent
+    if ($Tree.IsLeaf.ContainsKey($Full)) {
+        return $p + '"' + $Node + '": ' + (ConvertTo-JsonValue $Tree.LeafValue[$Full])
+    }
+    $inner = Format-PolicyChildren -Prefix $Full -Indent ($Indent + 2) -Tree $Tree
+    return $p + '"' + $Node + '": {' + "`n" + $inner + $p + '}'
+}
+
+function Format-PolicyChildren {
+    param([string]$Prefix, [int]$Indent, [hashtable]$Tree)
+
+    $out = ''
+    if (-not $Tree.ChildOrder.ContainsKey($Prefix)) { return $out }
+    $children = $Tree.ChildOrder[$Prefix]
+    for ($i = 0; $i -lt $children.Count; $i++) {
+        $node = $children[$i]
+        if ($Prefix -eq '') { $full = $node } else { $full = $Prefix + '.' + $node }
+        $out += (Format-PolicyNode -Full $full -Node $node -Indent $Indent -Tree $Tree)
+        if ($i -lt $children.Count - 1) { $out += ",`n" } else { $out += "`n" }
+    }
+    return $out
+}
+
 function Build-PolicyJson {
     param($Features, [string[]]$Selected)
 
-    $topOrder = New-Object System.Collections.ArrayList
-    $leafValue = @{}
-    $childOrder = @{}
-    $childValue = @{}
-    $isLeaf = @{}
-    $hasChild = @{}
+    # Firefox own schema nests four deep at its deepest (ContentAnalysis).
+    # Anything past that is a typo rather than a policy.
+    $maxDepth = 4
+
+    $tree = @{
+        ChildOrder = @{}
+        IsLeaf     = @{}
+        LeafValue  = @{}
+        HasGroup   = @{}
+    }
 
     $prefOrder = New-Object System.Collections.ArrayList
     $prefValue = @{}
@@ -225,35 +257,39 @@ function Build-PolicyJson {
 
         foreach ($p in $f.policies) {
             $path = $p.Path
-            $di = $path.IndexOf('.')
-            if ($di -lt 0) { $top = $path; $child = '' }
-            else {
-                $top = $path.Substring(0, $di)
-                $child = $path.Substring($di + 1)
-                if ($child.Contains('.')) {
-                    Stop-WithError "manifest error: policy keys nest at most two deep: $path"
-                }
+            $parts = $path.Split('.')
+            if ($parts.Count -gt $maxDepth) {
+                Stop-WithError "manifest error: policy keys nest at most $maxDepth deep: $path"
             }
-            if ($top -eq 'Preferences') {
+            if ($parts[0] -eq 'Preferences') {
                 Stop-WithError "manifest error: use pref: lines, not a Preferences policy"
             }
-            if (-not $topOrder.Contains($top)) { [void]$topOrder.Add($top) }
-            if ($child -eq '') {
-                if ($hasChild.ContainsKey($top)) {
-                    Stop-WithError "manifest error: policy $top is used both as a value and as a group"
+            $parent = ''
+            for ($i = 0; $i -lt $parts.Count; $i++) {
+                $node = $parts[$i]
+                if ($node -eq '') {
+                    Stop-WithError "manifest error: policy key has an empty path component: $path"
                 }
-                $isLeaf[$top] = $true
-                $leafValue[$top] = $p.Value
-            } else {
-                if ($isLeaf.ContainsKey($top)) {
-                    Stop-WithError "manifest error: policy $top is used both as a value and as a group"
+                if ($parent -eq '') { $full = $node } else { $full = $parent + '.' + $node }
+                if ($i -lt $parts.Count - 1) {
+                    if ($tree.IsLeaf.ContainsKey($full)) {
+                        Stop-WithError "manifest error: policy $full is used both as a value and as a group"
+                    }
+                    $tree.HasGroup[$full] = $true
+                } else {
+                    if ($tree.HasGroup.ContainsKey($full)) {
+                        Stop-WithError "manifest error: policy $full is used both as a value and as a group"
+                    }
+                    $tree.IsLeaf[$full] = $true
+                    $tree.LeafValue[$full] = $p.Value
                 }
-                $hasChild[$top] = $true
-                if (-not $childOrder.ContainsKey($top)) {
-                    $childOrder[$top] = New-Object System.Collections.ArrayList
+                if (-not $tree.ChildOrder.ContainsKey($parent)) {
+                    $tree.ChildOrder[$parent] = New-Object System.Collections.ArrayList
                 }
-                if (-not $childOrder[$top].Contains($child)) { [void]$childOrder[$top].Add($child) }
-                $childValue["$top|$child"] = $p.Value
+                if (-not $tree.ChildOrder[$parent].Contains($node)) {
+                    [void]$tree.ChildOrder[$parent].Add($node)
+                }
+                $parent = $full
             }
         }
 
@@ -265,19 +301,9 @@ function Build-PolicyJson {
     }
 
     $fragments = New-Object System.Collections.ArrayList
-    foreach ($top in $topOrder) {
-        if ($isLeaf.ContainsKey($top)) {
-            [void]$fragments.Add('    "' + $top + '": ' + (ConvertTo-JsonValue $leafValue[$top]))
-        } else {
-            $sb = '    "' + $top + '": {' + "`n"
-            $children = $childOrder[$top]
-            for ($j = 0; $j -lt $children.Count; $j++) {
-                $c = $children[$j]
-                $sb += '      "' + $c + '": ' + (ConvertTo-JsonValue $childValue["$top|$c"])
-                if ($j -lt $children.Count - 1) { $sb += ",`n" } else { $sb += "`n" }
-            }
-            $sb += '    }'
-            [void]$fragments.Add($sb)
+    if ($tree.ChildOrder.ContainsKey('')) {
+        foreach ($top in $tree.ChildOrder['']) {
+            [void]$fragments.Add((Format-PolicyNode -Full $top -Node $top -Indent 4 -Tree $tree))
         }
     }
 
