@@ -24,3 +24,7 @@ Thumbs.db
 /CLAUDE.md
 /.agents/
 /.claude/
+
+# python bytecode, created by the py_compile step in the lint command
+__pycache__/
+*.pyc
