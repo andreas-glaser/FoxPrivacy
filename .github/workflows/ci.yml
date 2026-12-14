@@ -2,7 +2,10 @@ name: Tests
 
 on:
   push:
-    branches: [main, dev]
+    # release/** is here because RELEASE_CANDIDATES.md tells the maintainer to
+    # wait for CI on the release branch before tagging a candidate, and a tag
+    # push only runs the release workflow.
+    branches: [main, dev, 'release/**']
   pull_request:
   workflow_dispatch:
   # Firefox removes, renames and supersedes policies on its own release
