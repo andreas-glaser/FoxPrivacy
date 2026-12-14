@@ -105,10 +105,15 @@ Firefox's schema or to a pref set through the `Preferences` policy.
   (`DisableDefaultBrowserAgent`).
 
 **AI features**
-- The chatbot sidebar, link preview summaries, smart tab groups, smart windows,
-  speech recognition, and AI generated widgets (`AIControls`). The strict
-  profile also turns off page translation and PDF alt text, which run on the
-  machine but fetch a model from Mozilla the first time they are used.
+- Every AI feature the browser offers, through `AIControls.Default`: the
+  chatbot sidebar, link preview summaries, smart tab groups, smart windows,
+  speech recognition, generated widgets, and whatever Mozilla ships next.
+  Blocking the default rather than each feature by name is deliberate; a list
+  of names goes stale every release, and a name an older Firefox does not know
+  is ignored in silence.
+- Page translation and PDF alt text are allowed back in the standard profile.
+  The strict profile leaves them blocked: they run on the machine, but each
+  fetches a model from Mozilla the first time it is used.
 
 **Speculative network activity**
 - Link prefetching and speculative connections (`NetworkPrediction`).

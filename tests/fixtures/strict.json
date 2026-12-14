@@ -26,27 +26,7 @@
     "DisableFeedbackCommands": true,
     "DisableDefaultBrowserAgent": true,
     "AIControls": {
-      "SidebarChatbot": {
-        "Value": "blocked",
-        "Locked": false
-      },
-      "LinkPreviewKeyPoints": {
-        "Value": "blocked",
-        "Locked": false
-      },
-      "SmartTabGroups": {
-        "Value": "blocked",
-        "Locked": false
-      },
-      "SmartWindow": {
-        "Value": "blocked",
-        "Locked": false
-      },
-      "SpeechRecognition": {
-        "Value": "blocked",
-        "Locked": false
-      },
-      "CustomWidgets": {
+      "Default": {
         "Value": "blocked",
         "Locked": false
       },

@@ -20,6 +20,9 @@ major, minor, or patch change in a configuration tool.
   than merely left un-opted-in: `GenerativeAI` set
   `browser.ml.linkPreview.optin`, which was already false, while `AIControls`
   sets `browser.ml.linkPreview.enabled`
+- The block is applied through `AIControls.Default`, so an AI feature Mozilla
+  adds after this release is off without waiting for a FoxPrivacy update. Page
+  translation and PDF alt text are then allowed back in the standard profile
 - The strict profile also turns off page translation and PDF alt text
   (`ai-on-device`). They run on your own machine, but each fetches a model from
   Mozilla the first time it is used

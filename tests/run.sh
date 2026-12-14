@@ -375,9 +375,9 @@ check "two features merge into one nested policy" "false" \
 check "nested policies are not empty objects" "4" \
   "$(printf '%s' "$std" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["policies"]["FirefoxHome"]))')"
 check "three deep policies nest rather than flatten" "blocked" \
-  "$(printf '%s' "$std" | jget policies.AIControls.SidebarChatbot.Value)"
+  "$(printf '%s' "$std" | jget policies.AIControls.Default.Value)"
 check "a three deep group is not an empty object" "2" \
-  "$(printf '%s' "$std" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["policies"]["AIControls"]["SidebarChatbot"]))')"
+  "$(printf '%s' "$std" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["policies"]["AIControls"]["Default"]))')"
 
 check "preferences carry a value and a status" "true" \
   "$(printf '%s' "$std" | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin)["policies"]["Preferences"]["privacy.globalprivacycontrol.enabled"]["Value"]))')"
@@ -397,18 +397,23 @@ check "tracking protection is not locked" "false" \
 # GenerativeAI never reached speech recognition or generated widgets at all.
 check "the superseded GenerativeAI policy is gone" "null" \
   "$(printf '%s' "$strict" | jget policies.GenerativeAI)"
-check "the AI chatbot is blocked" "blocked" \
-  "$(printf '%s' "$std" | jget policies.AIControls.SidebarChatbot.Value)"
-check "on-device speech recognition is blocked" "blocked" \
-  "$(printf '%s' "$std" | jget policies.AIControls.SpeechRecognition.Value)"
-check "AI generated widgets are blocked" "blocked" \
-  "$(printf '%s' "$std" | jget policies.AIControls.CustomWidgets.Value)"
+# Set through Default rather than feature by feature, so an AI feature
+# Mozilla adds after this release is off without a manifest change, and so the
+# policy works on every Firefox that has AIControls at all. Naming each
+# feature meant naming CustomWidgets, which older schemas do not have and
+# which those browsers would have ignored in silence.
+check "every AI feature is blocked by default" "blocked" \
+  "$(printf '%s' "$std" | jget policies.AIControls.Default.Value)"
 check "AI features are left unlocked" "false" \
-  "$(printf '%s' "$std" | jget policies.AIControls.SidebarChatbot.Locked)"
-check "standard leaves page translation alone" "null" \
+  "$(printf '%s' "$std" | jget policies.AIControls.Default.Locked)"
+check "standard keeps page translation available" "available" \
   "$(printf '%s' "$std" | jget policies.AIControls.Translations.Value)"
+check "standard keeps PDF alt text available" "available" \
+  "$(printf '%s' "$std" | jget policies.AIControls.PDFAltText.Value)"
 check "strict blocks page translation too" "blocked" \
   "$(printf '%s' "$strict" | jget policies.AIControls.Translations.Value)"
+check "strict blocks PDF alt text too" "blocked" \
+  "$(printf '%s' "$strict" | jget policies.AIControls.PDFAltText.Value)"
 
 # Both profiles stop trackers probing the home network; only strict makes every
 # other site ask first. These three pin the single place where a strict feature

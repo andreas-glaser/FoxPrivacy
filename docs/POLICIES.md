@@ -39,7 +39,7 @@ each of those has a cost worth reading first.
 | `terms-of-use` | Skips the terms of use and data preferences screen newer Firefox versions show on first run. | Nothing you would notice. |
 | `feedback-commands` | Removes the Submit Feedback and Report Deceptive Site menu items, which post data to Mozilla and Google. | You cannot report a phishing site from the menu. |
 | `default-browser-agent` | Disables the scheduled Windows task that reports your default browser choice to Mozilla. No effect on Linux or macOS. | Nothing you would notice. |
-| `ai-features` | Turns off the AI chatbot sidebar, link preview summaries, smart tab groups, smart windows, speech recognition, and AI generated widgets. | Nothing you would notice. |
+| `ai-features` | Turns off every AI feature Firefox offers, including the chatbot sidebar, link preview summaries, smart tab groups, smart windows, speech recognition, and generated widgets. Page translation and PDF alt text stay available. | Nothing you would notice. |
 | `network-prediction` | Stops Firefox resolving, connecting to, and fetching pages you have not asked for. | Nothing you would notice. |
 | `local-network-access` | Stops known trackers reaching the devices on your home network, a probe used to fingerprint you and to map what you own. | Nothing you would notice. |
 | `global-privacy-control` | Sends the Global Privacy Control signal, a legally recognised do-not-sell-my-data request in some jurisdictions. | Nothing you would notice. |
@@ -65,7 +65,7 @@ each of those has a cost worth reading first.
 | `terms-of-use` | `SkipTermsOfUse` |
 | `feedback-commands` | `DisableFeedbackCommands` |
 | `default-browser-agent` | `DisableDefaultBrowserAgent` |
-| `ai-features` | `AIControls.SidebarChatbot.Value`, `AIControls.SidebarChatbot.Locked`, `AIControls.LinkPreviewKeyPoints.Value`, `AIControls.LinkPreviewKeyPoints.Locked`, `AIControls.SmartTabGroups.Value`, `AIControls.SmartTabGroups.Locked`, `AIControls.SmartWindow.Value`, `AIControls.SmartWindow.Locked`, `AIControls.SpeechRecognition.Value`, `AIControls.SpeechRecognition.Locked`, `AIControls.CustomWidgets.Value`, `AIControls.CustomWidgets.Locked` |
+| `ai-features` | `AIControls.Default.Value`, `AIControls.Default.Locked`, `AIControls.Translations.Value`, `AIControls.Translations.Locked`, `AIControls.PDFAltText.Value`, `AIControls.PDFAltText.Locked` |
 | `network-prediction` | `NetworkPrediction`, `network.prefetch-next` |
 | `local-network-access` | `LocalNetworkAccess.Enabled`, `LocalNetworkAccess.BlockTrackers`, `LocalNetworkAccess.EnablePrompting`, `LocalNetworkAccess.Locked` |
 | `global-privacy-control` | `privacy.globalprivacycontrol.enabled` |
@@ -96,7 +96,7 @@ each of those has a cost worth reading first.
 
 | Feature | Keys |
 |---|---|
-| `ai-on-device` | `AIControls.Translations.Value`, `AIControls.Translations.Locked`, `AIControls.PDFAltText.Value`, `AIControls.PDFAltText.Locked` |
+| `ai-on-device` | `AIControls.Translations.Value`, `AIControls.PDFAltText.Value` |
 | `captive-portal` | `CaptivePortal` |
 | `strict-tracking` | `EnableTrackingProtection.Category` |
 | `fingerprinting-protection` | `privacy.fingerprintingProtection` |

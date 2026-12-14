@@ -26,28 +26,16 @@
     "DisableFeedbackCommands": true,
     "DisableDefaultBrowserAgent": true,
     "AIControls": {
-      "SidebarChatbot": {
+      "Default": {
         "Value": "blocked",
         "Locked": false
       },
-      "LinkPreviewKeyPoints": {
-        "Value": "blocked",
+      "Translations": {
+        "Value": "available",
         "Locked": false
       },
-      "SmartTabGroups": {
-        "Value": "blocked",
-        "Locked": false
-      },
-      "SmartWindow": {
-        "Value": "blocked",
-        "Locked": false
-      },
-      "SpeechRecognition": {
-        "Value": "blocked",
-        "Locked": false
-      },
-      "CustomWidgets": {
-        "Value": "blocked",
+      "PDFAltText": {
+        "Value": "available",
         "Locked": false
       }
     },
