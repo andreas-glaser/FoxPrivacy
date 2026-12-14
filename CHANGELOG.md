@@ -12,6 +12,14 @@ major, minor, or patch change in a configuration tool.
 
 ## [Unreleased]
 
+## [2.0.0-rc.1] - 2026-12-14
+
+Re-run the installer to pick this up. Nothing here breaks a website, and the
+standard profile gains a protection it did not have before. The one thing you
+may notice: on the strict profile, page translation and PDF alt text now stop
+working, because both download a model from Mozilla the first time you use
+them. If you want them, use the standard profile.
+
 ### Policy changes
 - AI features now use `AIControls` instead of `GenerativeAI`. Firefox ignores
   `GenerativeAI` entirely whenever `AIControls` is present, and it never reached
@@ -241,6 +249,7 @@ major, minor, or patch change in a configuration tool.
 - App updates, Sync, the password manager, DNS-over-HTTPS, and Encrypted Client
   Hello are deliberately untouched, and a test asserts they stay that way.
 
-[Unreleased]: https://github.com/andreas-glaser/FoxPrivacy/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/andreas-glaser/FoxPrivacy/compare/v2.0.0-rc.1...HEAD
+[2.0.0-rc.1]: https://github.com/andreas-glaser/FoxPrivacy/compare/v1.1.0...v2.0.0-rc.1
 [1.1.0]: https://github.com/andreas-glaser/FoxPrivacy/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/andreas-glaser/FoxPrivacy/releases/tag/v1.0.0
