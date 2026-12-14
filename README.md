@@ -51,11 +51,19 @@ type, and for single word hostname guessing.
 
 **AI features**
 
-- Chatbot sidebar, link previews, smart tab groups, smart windows
+- Chatbot sidebar, link preview summaries, smart tab groups, smart windows
+- On-device speech recognition and AI generated widgets
+- Page translation and PDF alt text, in the strict profile only
 
 **Speculative network activity**
 
 - Link prefetching and DNS prefetching
+
+**Local network probing**
+
+- Known trackers reaching the devices on your own network, a way to fingerprint
+  you and to see what hardware you own. The strict profile makes every site ask
+  permission first
 
 Two things are turned **on**: Global Privacy Control, a do-not-sell-my-data
 signal that some jurisdictions recognise in law, and Enhanced Tracking

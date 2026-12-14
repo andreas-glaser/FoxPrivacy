@@ -12,6 +12,51 @@ major, minor, or patch change in a configuration tool.
 
 ## [Unreleased]
 
+### Policy changes
+- AI features now use `AIControls` instead of `GenerativeAI`. Firefox ignores
+  `GenerativeAI` entirely whenever `AIControls` is present, and it never reached
+  on-device speech recognition or AI generated widgets, both of which the
+  standard profile now turns off. Link previews are also properly off rather
+  than merely left un-opted-in: `GenerativeAI` set
+  `browser.ml.linkPreview.optin`, which was already false, while `AIControls`
+  sets `browser.ml.linkPreview.enabled`
+- The block is applied through `AIControls.Default`, so an AI feature Mozilla
+  adds after this release is off without waiting for a FoxPrivacy update. Page
+  translation and PDF alt text are then allowed back in the standard profile
+- The strict profile also turns off page translation and PDF alt text
+  (`ai-on-device`). They run on your own machine, but each fetches a model from
+  Mozilla the first time it is used
+- Both profiles stop known trackers probing the devices on your own network
+  (`local-network-access`). Firefox only does this by itself under strict
+  tracking protection, so the standard profile gained a protection it did not
+  have. The strict profile adds a permission prompt for every other site
+  (`local-network-prompt`)
+
+### Added
+- Policy keys may nest up to four deep, which is as deep as Firefox's own
+  schema goes. `AIControls` needs three, and both installers were limited to
+  two
+- A later feature's policy line now deliberately overrides an earlier one for
+  the same key, which is how a strict only feature turns a standard one up. It
+  was always the behaviour; it is now documented in the manifest and pinned by
+  tests on both profiles
+- `tools/check-drift.py` checks backticked policy keys in the sections that
+  list what the tool turns off, against what the manifest actually sets
+- The test suite runs weekly in CI. Firefox removes and supersedes policies on
+  its own release schedule, not on ours, and the suite is what notices
+
+### Fixed
+- `tools/validate-schema.py` ignored `oneOf` and `const`, so a policy value
+  Firefox would silently discard, such as `"blockd"` for an `AIControls`
+  feature, validated cleanly. Firefox spells most closed value sets that way
+- The preference allowlist is now read from the installed Firefox, falling back
+  to the network mirror, the way the schema check already worked. It was also
+  matching `let allowedPrefixes`, which shipped Firefox now spells `const`
+- `docs/VISION.md` still listed Pocket and `NewTabPage` as things the tool
+  turns off, two releases after it stopped setting them, and still said no
+  policy existed for AI features. It also said search suggestions were left on
+  in the standard profile, where they have been off since 1.0.0
+
 ## [1.1.0] - 2026-09-01
 
 ### Fixed

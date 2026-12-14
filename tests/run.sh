@@ -91,8 +91,10 @@ check "preference statuses are valid" "" \
 check "no policy line smuggles in Preferences" "" \
   "$(grep -c '^policy: Preferences' "$MANIFEST" | grep -v '^0$' || printf '')"
 
-check "policy keys nest at most two deep" "" \
-  "$(sed -n 's/^policy: \([^ ]*\) =.*/\1/p' "$MANIFEST" | grep -E '\..*\.' | tr '\n' ' ' | sed 's/ $//')"
+# Four is how deep Firefox's own schema goes (ContentAnalysis). Deeper than
+# that is a typo, and a typo in a policy path is ignored by the browser.
+check "policy keys nest no deeper than Firefox's schema" "" \
+  "$(sed -n 's/^policy: \([^ ]*\) =.*/\1/p' "$MANIFEST" | awk -F. 'NF > 4' | tr '\n' ' ' | sed 's/ $//')"
 
 check "no value contains a quote or backslash" "" \
   "$(grep -nE '^(policy|pref): .*["\\]' "$MANIFEST" | tr '\n' ' ' | sed 's/ $//')"
@@ -216,6 +218,15 @@ print(" ".join(k for k in sys.stdin.read().split() if k not in known))
     fi
     rm -f "$generated"
   done
+
+  # A policy value Firefox would throw away has to fail here, not only an
+  # unknown key. Firefox writes most closed value sets as oneOf/const, which an
+  # earlier version of the validator did not look at.
+  bogus=$(mktemp)
+  printf '%s\n' '{"policies":{"AIControls":{"SidebarChatbot":{"Value":"blockd"}}}}' > "$bogus"
+  "$repo_root/tools/validate-schema.py" "$tmp_schema" "$bogus" >/dev/null 2>&1
+  check "the validator rejects a value Firefox would ignore" "1" "$?"
+  rm -f "$bogus"
 else
   skipped "every policy key exists in Firefox's schema" "no local schema and no network"
   skipped "profiles validate against Firefox's schema in full" "no schema available"
@@ -223,8 +234,26 @@ fi
 rm -f "$tmp_schema"
 
 tmp_pol=$(mktemp)
-if curl -fsS --max-time 20 -o "$tmp_pol" "$POLICIES_URL" 2>/dev/null; then
-  prefixes=$(sed -n '/let allowedPrefixes = \[/,/\];/p' "$tmp_pol" | grep -o '"[^"]*"' | tr -d '"')
+pol_source=""
+# unzip exits 2 on omni.ja while still extracting correctly; judge the output.
+if [ -n "$firefox_dir" ] && command -v unzip >/dev/null 2>&1; then
+  unzip -p "$firefox_dir/browser/omni.ja" modules/policies/Policies.sys.mjs \
+    > "$tmp_pol" 2>/dev/null || true
+fi
+if [ -s "$tmp_pol" ]; then
+  pol_source="the installed Firefox"
+elif curl -fsS --max-time 20 -o "$tmp_pol" "$POLICIES_URL" 2>/dev/null; then
+  pol_source="the gecko-dev mirror, which may lag your Firefox"
+fi
+
+if [ -z "$pol_source" ]; then
+  skipped "every preference is on Firefox's allowlist" "no local Policies.sys.mjs and no network"
+else
+  printf '     allowlist from: %s\n' "$pol_source"
+  # Matched without the declaration keyword on purpose: Firefox has spelled
+  # this both let and const, and pinning the keyword turns a real check into a
+  # silent skip the next time it changes.
+  prefixes=$(sed -n '/allowedPrefixes = \[/,/\];/p' "$tmp_pol" | grep -o '"[^"]*"' | tr -d '"')
   if [ -z "$prefixes" ]; then
     skipped "every preference is on Firefox's allowlist" "could not parse allowedPrefixes"
   else
@@ -239,8 +268,6 @@ if curl -fsS --max-time 20 -o "$tmp_pol" "$POLICIES_URL" 2>/dev/null; then
     done
     check "every preference is on Firefox's allowlist" "" "$bad"
   fi
-else
-  skipped "every preference is on Firefox's allowlist" "could not fetch Policies.sys.mjs"
 fi
 rm -f "$tmp_pol"
 
@@ -257,12 +284,6 @@ section "preferences against the installed Firefox"
 # typo or a removed pref. It cannot prove absence, though, because some names
 # are assembled at build time and appear in neither, so a name that is not
 # found is reported rather than failed.
-firefox_dir=$(
-  for d in /usr/lib/firefox /usr/lib64/firefox /opt/firefox /usr/lib/firefox-esr \
-           "${FOXPRIVACY_FIREFOX_DIR:-}" /Applications/Firefox.app/Contents/Resources; do
-    [ -n "$d" ] && [ -f "$d/omni.ja" ] && { printf '%s' "$d"; break; }
-  done
-)
 
 if [ -z "$firefox_dir" ]; then
   skipped "every preference is known to the installed Firefox" "no Firefox installation found"
@@ -353,6 +374,10 @@ check "two features merge into one nested policy" "false" \
   "$(printf '%s' "$std" | jget policies.FirefoxHome.Stories)"
 check "nested policies are not empty objects" "4" \
   "$(printf '%s' "$std" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["policies"]["FirefoxHome"]))')"
+check "three deep policies nest rather than flatten" "blocked" \
+  "$(printf '%s' "$std" | jget policies.AIControls.Default.Value)"
+check "a three deep group is not an empty object" "2" \
+  "$(printf '%s' "$std" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["policies"]["AIControls"]["Default"]))')"
 
 check "preferences carry a value and a status" "true" \
   "$(printf '%s' "$std" | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin)["policies"]["Preferences"]["privacy.globalprivacycontrol.enabled"]["Value"]))')"
@@ -367,6 +392,40 @@ check "standard leaves captive portal detection alone" "null" \
   "$(printf '%s' "$std" | jget policies.CaptivePortal)"
 check "tracking protection is not locked" "false" \
   "$(printf '%s' "$std" | jget policies.EnableTrackingProtection.Locked)"
+
+# Firefox ignores GenerativeAI outright once AIControls is present, and
+# GenerativeAI never reached speech recognition or generated widgets at all.
+check "the superseded GenerativeAI policy is gone" "null" \
+  "$(printf '%s' "$strict" | jget policies.GenerativeAI)"
+# Set through Default rather than feature by feature, so an AI feature
+# Mozilla adds after this release is off without a manifest change, and so the
+# policy works on every Firefox that has AIControls at all. Naming each
+# feature meant naming CustomWidgets, which older schemas do not have and
+# which those browsers would have ignored in silence.
+check "every AI feature is blocked by default" "blocked" \
+  "$(printf '%s' "$std" | jget policies.AIControls.Default.Value)"
+check "AI features are left unlocked" "false" \
+  "$(printf '%s' "$std" | jget policies.AIControls.Default.Locked)"
+check "standard keeps page translation available" "available" \
+  "$(printf '%s' "$std" | jget policies.AIControls.Translations.Value)"
+check "standard keeps PDF alt text available" "available" \
+  "$(printf '%s' "$std" | jget policies.AIControls.PDFAltText.Value)"
+check "strict blocks page translation too" "blocked" \
+  "$(printf '%s' "$strict" | jget policies.AIControls.Translations.Value)"
+check "strict blocks PDF alt text too" "blocked" \
+  "$(printf '%s' "$strict" | jget policies.AIControls.PDFAltText.Value)"
+
+# Both profiles stop trackers probing the home network; only strict makes every
+# other site ask first. These three pin the single place where a strict feature
+# overrides a standard one, which depends on the order of the manifest.
+check "local network access protection is on" "true" \
+  "$(printf '%s' "$std" | jget policies.LocalNetworkAccess.Enabled)"
+check "both profiles block local network trackers" "true" \
+  "$(printf '%s' "$std" | jget policies.LocalNetworkAccess.BlockTrackers)"
+check "standard does not prompt for local network access" "false" \
+  "$(printf '%s' "$std" | jget policies.LocalNetworkAccess.EnablePrompting)"
+check "strict prompts for local network access" "true" \
+  "$(printf '%s' "$strict" | jget policies.LocalNetworkAccess.EnablePrompting)"
 
 for k in DisableAppUpdate AppUpdateURL ManualAppUpdateOnly DisableAccounts \
          DisableFirefoxAccounts PasswordManagerEnabled; do
@@ -385,7 +444,7 @@ check "an unknown feature id is rejected" "1" "$?"
 
 # A malformed manifest must stop the build, not produce a half written policy.
 broken=$(mktemp)
-printf 'feature: x\nname: X\nsummary: X\ncost:\npresets: standard\npolicy: A.B.C = true\n' > "$broken"
+printf 'feature: x\nname: X\nsummary: X\ncost:\npresets: standard\npolicy: A.B.C.D.E = true\n' > "$broken"
 FOXPRIVACY_MANIFEST="$broken" "$INSTALLER" --profile standard --dry-run >/dev/null 2>&1
 check "a too-deeply nested policy is refused" "1" "$?"
 printf 'feature: x\nname: X\nsummary: X\ncost:\npresets: standard\npref: browser.x = 1 bogus\n' > "$broken"

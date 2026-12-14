@@ -6,7 +6,12 @@ sub-property such as GenerativeAI.Chatbots is accepted by that check, ignored by
 Firefox, and shows up only as a line in about:policies that nobody reads.
 
 Deliberately dependency free. The subset of JSON Schema Firefox uses is small:
-type, enum, properties and patternProperties.
+type, enum, const, oneOf, properties, patternProperties and items.
+
+oneOf matters more than it looks: Firefox spells most closed value sets as a
+oneOf of const branches rather than as an enum, so a policy whose value is
+"blockd" is structurally valid JSON, passes a type check, and is thrown away by
+the browser without a word.
 
 Usage: validate-schema.py <schema.json> <policies.json>
 Prints one problem per line and exits non-zero if there were any.
@@ -42,13 +47,39 @@ def type_ok(value, spec):
     return False
 
 
+def same(a, b):
+    """Equality that does not let True pass for 1."""
+    if isinstance(a, bool) != isinstance(b, bool):
+        return False
+    return a == b
+
+
+def matches(value, spec):
+    """True when value validates against spec, used for oneOf branches."""
+    scratch = []
+    check(value, spec, "", scratch)
+    return not scratch
+
+
 def check(value, spec, path, problems):
     if not type_ok(value, spec):
         problems.append(f"{path}: expected type {spec.get('type')}, got {type(value).__name__}")
         return
 
-    if "enum" in spec and value not in spec["enum"]:
+    if "enum" in spec and not any(same(value, allowed) for allowed in spec["enum"]):
         problems.append(f"{path}: {value!r} is not one of {spec['enum']}")
+        return
+
+    if "const" in spec and not same(value, spec["const"]):
+        problems.append(f"{path}: {value!r} is not {spec['const']!r}")
+        return
+
+    if "oneOf" in spec and not any(matches(value, branch) for branch in spec["oneOf"]):
+        allowed = [b["const"] for b in spec["oneOf"] if "const" in b]
+        if allowed:
+            problems.append(f"{path}: {value!r} is not one of {allowed}")
+        else:
+            problems.append(f"{path}: {value!r} matches none of the allowed forms")
         return
 
     if isinstance(value, dict):

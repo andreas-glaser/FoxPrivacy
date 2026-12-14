@@ -39,8 +39,9 @@ each of those has a cost worth reading first.
 | `terms-of-use` | Skips the terms of use and data preferences screen newer Firefox versions show on first run. | Nothing you would notice. |
 | `feedback-commands` | Removes the Submit Feedback and Report Deceptive Site menu items, which post data to Mozilla and Google. | You cannot report a phishing site from the menu. |
 | `default-browser-agent` | Disables the scheduled Windows task that reports your default browser choice to Mozilla. No effect on Linux or macOS. | Nothing you would notice. |
-| `ai-features` | Turns off the AI chatbot sidebar, link previews, smart tab groups, and smart windows. | Nothing you would notice. |
+| `ai-features` | Turns off every AI feature Firefox offers, including the chatbot sidebar, link preview summaries, smart tab groups, smart windows, speech recognition, and generated widgets. Page translation and PDF alt text stay available. | Nothing you would notice. |
 | `network-prediction` | Stops Firefox resolving, connecting to, and fetching pages you have not asked for. | Nothing you would notice. |
+| `local-network-access` | Stops known trackers reaching the devices on your home network, a probe used to fingerprint you and to map what you own. | Nothing you would notice. |
 | `global-privacy-control` | Sends the Global Privacy Control signal, a legally recognised do-not-sell-my-data request in some jurisdictions. | Nothing you would notice. |
 | `tracking-protection` | Keeps tracking protection on and adds cryptominer, fingerprinter, and email tracker blocking. Left unlocked so you can still make a per-site exception. | Nothing you would notice. |
 | `home-stories` | Removes the recommended articles section, not just the sponsored entries in it. That section is fetched from Mozilla every time you open a tab. | The new tab page shows only your own shortcuts. |
@@ -64,8 +65,9 @@ each of those has a cost worth reading first.
 | `terms-of-use` | `SkipTermsOfUse` |
 | `feedback-commands` | `DisableFeedbackCommands` |
 | `default-browser-agent` | `DisableDefaultBrowserAgent` |
-| `ai-features` | `GenerativeAI.Chatbot`, `GenerativeAI.LinkPreviews`, `GenerativeAI.TabGroups`, `GenerativeAI.SmartWindow`, `GenerativeAI.Locked` |
+| `ai-features` | `AIControls.Default.Value`, `AIControls.Default.Locked`, `AIControls.Translations.Value`, `AIControls.Translations.Locked`, `AIControls.PDFAltText.Value`, `AIControls.PDFAltText.Locked` |
 | `network-prediction` | `NetworkPrediction`, `network.prefetch-next` |
+| `local-network-access` | `LocalNetworkAccess.Enabled`, `LocalNetworkAccess.BlockTrackers`, `LocalNetworkAccess.EnablePrompting`, `LocalNetworkAccess.Locked` |
 | `global-privacy-control` | `privacy.globalprivacycontrol.enabled` |
 | `tracking-protection` | `EnableTrackingProtection.Value`, `EnableTrackingProtection.Cryptomining`, `EnableTrackingProtection.Fingerprinting`, `EnableTrackingProtection.EmailTracking`, `EnableTrackingProtection.Locked` |
 | `home-stories` | `FirefoxHome.Stories` |
@@ -80,6 +82,7 @@ each of those has a cost worth reading first.
 
 | Feature | What it does | Cost |
 |---|---|---|
+| `ai-on-device` | Turns off the machine learning features that do run on your own machine, each of which downloads a model from Mozilla the first time it is used. | No built-in page translation, and no generated alt text for images in PDFs. |
 | `captive-portal` | Stops Firefox periodically contacting detectportal.firefox.com to check for a login page. | Public WiFi login pages may not open by themselves. You may have to visit an http site to trigger them. |
 | `strict-tracking` | Moves Enhanced Tracking Protection from the standard category to strict. | Some embedded logins, comment widgets, and video players need a per-site exception. |
 | `fingerprinting-protection` | Enables Firefox's targeted fingerprinting protection, which limits the values scripts can read to identify your machine. | A small number of sites misdetect your browser or screen size. |
@@ -87,11 +90,13 @@ each of those has a cost worth reading first.
 | `referrer-trimming` | Sends only the site name, not the full page address, when you follow a link to another site. | A few sites that inspect the full referring URL may misbehave. |
 | `webrtc-local-ip` | Stops video call code discovering your machine's local network addresses. Calls still work; this is not a WebRTC kill switch. | Some calls take longer to connect, or fail on unusual network setups. |
 | `https-only` | Makes Firefox use HTTPS everywhere and warn before falling back to unencrypted HTTP. | Sites that are still HTTP only show a warning you have to click through. |
+| `local-network-prompt` | Makes every website ask before it can reach a device on your home network, rather than only blocking the trackers that do it. | A site that legitimately talks to a printer, a NAS, or a server on your own machine asks permission the first time. |
 
 ### Strict profile additions, policies and preferences used
 
 | Feature | Keys |
 |---|---|
+| `ai-on-device` | `AIControls.Translations.Value`, `AIControls.PDFAltText.Value` |
 | `captive-portal` | `CaptivePortal` |
 | `strict-tracking` | `EnableTrackingProtection.Category` |
 | `fingerprinting-protection` | `privacy.fingerprintingProtection` |
@@ -99,6 +104,7 @@ each of those has a cost worth reading first.
 | `referrer-trimming` | `network.http.referer.XOriginTrimmingPolicy` |
 | `webrtc-local-ip` | `media.peerconnection.ice.default_address_only` |
 | `https-only` | `HttpsOnlyMode` |
+| `local-network-prompt` | `LocalNetworkAccess.EnablePrompting` |
 
 ## What is deliberately not here
 

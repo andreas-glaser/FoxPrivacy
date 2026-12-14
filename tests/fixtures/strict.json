@@ -25,14 +25,27 @@
     "SkipTermsOfUse": true,
     "DisableFeedbackCommands": true,
     "DisableDefaultBrowserAgent": true,
-    "GenerativeAI": {
-      "Chatbot": false,
-      "LinkPreviews": false,
-      "TabGroups": false,
-      "SmartWindow": false,
-      "Locked": false
+    "AIControls": {
+      "Default": {
+        "Value": "blocked",
+        "Locked": false
+      },
+      "Translations": {
+        "Value": "blocked",
+        "Locked": false
+      },
+      "PDFAltText": {
+        "Value": "blocked",
+        "Locked": false
+      }
     },
     "NetworkPrediction": false,
+    "LocalNetworkAccess": {
+      "Enabled": true,
+      "BlockTrackers": true,
+      "EnablePrompting": true,
+      "Locked": false
+    },
     "EnableTrackingProtection": {
       "Value": true,
       "Cryptomining": true,

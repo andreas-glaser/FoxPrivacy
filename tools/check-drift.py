@@ -10,6 +10,8 @@ This checks the claims that can be checked mechanically:
   - a backticked feature id must exist in the manifest
   - a backticked repository path must exist
   - a backticked preference must be one the manifest actually sets
+  - a backticked policy key, where the prose claims the tool applies it, must
+    be one the manifest actually applies
   - every feature in the standard profile must be mentioned in the README
 
 Dependency free. Exits non-zero on any drift.
@@ -33,12 +35,39 @@ NOT_IDS = {
     "pre-release", "user-js", "about-config", "commit-guide", "release-guide",
 }
 
+# Sections whose whole job is to list what the tool turns off. A policy named
+# there is a claim that FoxPrivacy applies it, so it has to be one the manifest
+# applies. Everywhere else the docs name policies deliberately left alone, and
+# naming them is the point.
+CLAIM_SECTIONS = {
+    ("docs/VISION.md", "What gets turned off"),
+    ("README.md", "What it turns off"),
+    ("docs/POLICIES.md", None),
+}
+
 # Runtime paths that are not files in this repository.
 RUNTIME_FILES = {
     "policies.json", "user.js", "prefs.js", "omni.ja", "SHA256SUMS",
     "policies-schema.json", "Policies.sys.mjs", "manifest.json", "const.py",
     "hacs.json", "sshd_config", "state.json",
 }
+
+
+def extract_section(body, heading):
+    """The markdown section under heading, or the whole body when None."""
+    if heading is None:
+        return body
+    lines = body.split("\n")
+    out, inside = [], False
+    for line in lines:
+        if line.startswith("## "):
+            if inside:
+                break
+            inside = line[3:].strip() == heading
+            continue
+        if inside:
+            out.append(line)
+    return "\n".join(out)
 
 
 def main():
@@ -58,6 +87,18 @@ def main():
     manifest = pathlib.Path("policies/features.conf").read_text()
     ids = set(re.findall(r"^feature: (\S+)", manifest, re.M))
     prefs = set(re.findall(r"^pref: (\S+)", manifest, re.M))
+
+    # Both the whole path and every prefix of it: prose says `FirefoxHome` where
+    # the manifest says FirefoxHome.Stories, and both are true claims.
+    policies = set()
+    for path in re.findall(r"^policy: (\S+)", manifest, re.M):
+        parts = path.split(".")
+        for i in range(1, len(parts) + 1):
+            policies.add(".".join(parts[:i]))
+    # Every pref: line ships through the Preferences policy, so prose naming it
+    # is making a true claim even though no policy: line mentions it.
+    if prefs:
+        policies.add("Preferences")
 
     basenames = {os.path.basename(f) for f in tracked}
     problems = []
@@ -121,6 +162,23 @@ def main():
             problems.append(
                 f"README.md: the standard profile includes {feature}"
                 f" ({names.get(feature, '')}), and the README never mentions it"
+            )
+
+    # A policy named in a section that lists what the tool turns off has to be
+    # one the tool turns off. This is how `DisablePocket` and `NewTabPage` sat
+    # in docs/VISION.md for two releases after the manifest stopped setting
+    # them, with every other check passing.
+    for name, heading in CLAIM_SECTIONS:
+        body = texts.get(name)
+        if body is None:
+            continue
+        section = extract_section(body, heading)
+        for token in re.findall(r"`([A-Z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)*)`", section):
+            if token in policies:
+                continue
+            problems.append(
+                f"{name}: `{token}` is listed as something the tool turns off,"
+                " but the manifest does not set it"
             )
 
     for problem in problems:

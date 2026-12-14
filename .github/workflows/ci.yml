@@ -5,6 +5,12 @@ on:
     branches: [main, dev]
   pull_request:
   workflow_dispatch:
+  # Firefox removes, renames and supersedes policies on its own release
+  # schedule, not on ours. Most of this suite checks the manifest against the
+  # browser, so a run that is only triggered by our commits stops telling us
+  # anything during the weeks we do not push. Mondays, early.
+  schedule:
+    - cron: "17 6 * * 1"
 
 # The test suite reads public files from GitHub and touches nothing else.
 permissions:

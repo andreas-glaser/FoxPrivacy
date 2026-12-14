@@ -91,10 +91,9 @@ Firefox's schema or to a pref set through the `Preferences` policy.
 
 **Sponsored and commercial content**
 - Sponsored shortcuts, sponsored stories, and the recommendation panes on the
-  new tab page (`FirefoxHome`, `NewTabPage`).
+  new tab page (`FirefoxHome`).
 - Sponsored and online address-bar suggestions, and the "improve suggestions"
   data upload (`FirefoxSuggest`).
-- Pocket (`DisablePocket`).
 
 **Nagging and in-product messaging**
 - What's New pages, feature and extension recommendations, address-bar
@@ -106,12 +105,23 @@ Firefox's schema or to a pref set through the `Preferences` policy.
   (`DisableDefaultBrowserAgent`).
 
 **AI features**
-- The AI chatbot sidebar, link previews, and on-device ML features, off by
-  default via the `browser.ml.*` prefs. No policy exists for these yet; if
-  Mozilla adds one, the configuration moves to it.
+- Every AI feature the browser offers, through `AIControls.Default`: the
+  chatbot sidebar, link preview summaries, smart tab groups, smart windows,
+  speech recognition, generated widgets, and whatever Mozilla ships next.
+  Blocking the default rather than each feature by name is deliberate; a list
+  of names goes stale every release, and a name an older Firefox does not know
+  is ignored in silence.
+- Page translation and PDF alt text are allowed back in the standard profile.
+  The strict profile leaves them blocked: they run on the machine, but each
+  fetches a model from Mozilla the first time it is used.
 
 **Speculative network activity**
 - Link prefetching and speculative connections (`NetworkPrediction`).
+
+**Local network probing**
+- Known trackers reaching devices on the user's own network to fingerprint them
+  (`LocalNetworkAccess`). The strict profile goes further and makes every site
+  ask permission first, which is a prompt rather than a breakage.
 
 **Tracking protection (turned up, not off)**
 - Enhanced Tracking Protection stays on with cryptomining, fingerprinting, and
@@ -131,9 +141,11 @@ as explicit choices rather than omissions:
 - **DNS-over-HTTPS.** Untouched, see non-goals.
 - **Encrypted Client Hello and post-quantum key agreement.** Left on. They are
   privacy wins; several hardening guides disable them by mistake.
-- **Search suggestions and captive-portal detection.** Left on in the default
-  profile because disabling them breaks a search box and a coffee-shop WiFi
-  login respectively. Both are off in the strict profile.
+- **Captive-portal detection.** Left on in the default profile, because
+  disabling it breaks a coffee-shop WiFi login. Off in the strict profile.
+  Search suggestions are the exception that proves the rule: they are off in
+  both profiles, because a mistyped password reaching a search engine is worth
+  more than a dropdown.
 
 ## Two profiles
 
