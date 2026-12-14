@@ -25,12 +25,39 @@
     "SkipTermsOfUse": true,
     "DisableFeedbackCommands": true,
     "DisableDefaultBrowserAgent": true,
-    "GenerativeAI": {
-      "Chatbot": false,
-      "LinkPreviews": false,
-      "TabGroups": false,
-      "SmartWindow": false,
-      "Locked": false
+    "AIControls": {
+      "SidebarChatbot": {
+        "Value": "blocked",
+        "Locked": false
+      },
+      "LinkPreviewKeyPoints": {
+        "Value": "blocked",
+        "Locked": false
+      },
+      "SmartTabGroups": {
+        "Value": "blocked",
+        "Locked": false
+      },
+      "SmartWindow": {
+        "Value": "blocked",
+        "Locked": false
+      },
+      "SpeechRecognition": {
+        "Value": "blocked",
+        "Locked": false
+      },
+      "CustomWidgets": {
+        "Value": "blocked",
+        "Locked": false
+      },
+      "Translations": {
+        "Value": "blocked",
+        "Locked": false
+      },
+      "PDFAltText": {
+        "Value": "blocked",
+        "Locked": false
+      }
     },
     "NetworkPrediction": false,
     "EnableTrackingProtection": {

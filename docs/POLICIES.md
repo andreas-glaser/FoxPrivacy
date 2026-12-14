@@ -39,7 +39,7 @@ each of those has a cost worth reading first.
 | `terms-of-use` | Skips the terms of use and data preferences screen newer Firefox versions show on first run. | Nothing you would notice. |
 | `feedback-commands` | Removes the Submit Feedback and Report Deceptive Site menu items, which post data to Mozilla and Google. | You cannot report a phishing site from the menu. |
 | `default-browser-agent` | Disables the scheduled Windows task that reports your default browser choice to Mozilla. No effect on Linux or macOS. | Nothing you would notice. |
-| `ai-features` | Turns off the AI chatbot sidebar, link previews, smart tab groups, and smart windows. | Nothing you would notice. |
+| `ai-features` | Turns off the AI chatbot sidebar, link preview summaries, smart tab groups, smart windows, speech recognition, and AI generated widgets. | Nothing you would notice. |
 | `network-prediction` | Stops Firefox resolving, connecting to, and fetching pages you have not asked for. | Nothing you would notice. |
 | `global-privacy-control` | Sends the Global Privacy Control signal, a legally recognised do-not-sell-my-data request in some jurisdictions. | Nothing you would notice. |
 | `tracking-protection` | Keeps tracking protection on and adds cryptominer, fingerprinter, and email tracker blocking. Left unlocked so you can still make a per-site exception. | Nothing you would notice. |
@@ -64,7 +64,7 @@ each of those has a cost worth reading first.
 | `terms-of-use` | `SkipTermsOfUse` |
 | `feedback-commands` | `DisableFeedbackCommands` |
 | `default-browser-agent` | `DisableDefaultBrowserAgent` |
-| `ai-features` | `GenerativeAI.Chatbot`, `GenerativeAI.LinkPreviews`, `GenerativeAI.TabGroups`, `GenerativeAI.SmartWindow`, `GenerativeAI.Locked` |
+| `ai-features` | `AIControls.SidebarChatbot.Value`, `AIControls.SidebarChatbot.Locked`, `AIControls.LinkPreviewKeyPoints.Value`, `AIControls.LinkPreviewKeyPoints.Locked`, `AIControls.SmartTabGroups.Value`, `AIControls.SmartTabGroups.Locked`, `AIControls.SmartWindow.Value`, `AIControls.SmartWindow.Locked`, `AIControls.SpeechRecognition.Value`, `AIControls.SpeechRecognition.Locked`, `AIControls.CustomWidgets.Value`, `AIControls.CustomWidgets.Locked` |
 | `network-prediction` | `NetworkPrediction`, `network.prefetch-next` |
 | `global-privacy-control` | `privacy.globalprivacycontrol.enabled` |
 | `tracking-protection` | `EnableTrackingProtection.Value`, `EnableTrackingProtection.Cryptomining`, `EnableTrackingProtection.Fingerprinting`, `EnableTrackingProtection.EmailTracking`, `EnableTrackingProtection.Locked` |
@@ -80,6 +80,7 @@ each of those has a cost worth reading first.
 
 | Feature | What it does | Cost |
 |---|---|---|
+| `ai-on-device` | Turns off the machine learning features that do run on your own machine, each of which downloads a model from Mozilla the first time it is used. | No built-in page translation, and no generated alt text for images in PDFs. |
 | `captive-portal` | Stops Firefox periodically contacting detectportal.firefox.com to check for a login page. | Public WiFi login pages may not open by themselves. You may have to visit an http site to trigger them. |
 | `strict-tracking` | Moves Enhanced Tracking Protection from the standard category to strict. | Some embedded logins, comment widgets, and video players need a per-site exception. |
 | `fingerprinting-protection` | Enables Firefox's targeted fingerprinting protection, which limits the values scripts can read to identify your machine. | A small number of sites misdetect your browser or screen size. |
@@ -92,6 +93,7 @@ each of those has a cost worth reading first.
 
 | Feature | Keys |
 |---|---|
+| `ai-on-device` | `AIControls.Translations.Value`, `AIControls.Translations.Locked`, `AIControls.PDFAltText.Value`, `AIControls.PDFAltText.Locked` |
 | `captive-portal` | `CaptivePortal` |
 | `strict-tracking` | `EnableTrackingProtection.Category` |
 | `fingerprinting-protection` | `privacy.fingerprintingProtection` |

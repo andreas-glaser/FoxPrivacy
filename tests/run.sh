@@ -218,6 +218,15 @@ print(" ".join(k for k in sys.stdin.read().split() if k not in known))
     fi
     rm -f "$generated"
   done
+
+  # A policy value Firefox would throw away has to fail here, not only an
+  # unknown key. Firefox writes most closed value sets as oneOf/const, which an
+  # earlier version of the validator did not look at.
+  bogus=$(mktemp)
+  printf '%s\n' '{"policies":{"AIControls":{"SidebarChatbot":{"Value":"blockd"}}}}' > "$bogus"
+  "$repo_root/tools/validate-schema.py" "$tmp_schema" "$bogus" >/dev/null 2>&1
+  check "the validator rejects a value Firefox would ignore" "1" "$?"
+  rm -f "$bogus"
 else
   skipped "every policy key exists in Firefox's schema" "no local schema and no network"
   skipped "profiles validate against Firefox's schema in full" "no schema available"
@@ -366,6 +375,10 @@ check "two features merge into one nested policy" "false" \
 check "nested policies are not empty objects" "4" \
   "$(printf '%s' "$std" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["policies"]["FirefoxHome"]))')"
 
+check "three deep policies nest rather than flatten" "blocked" \
+  "$(printf '%s' "$std" | jget policies.AIControls.SidebarChatbot.Value)"
+check "a three deep group is not an empty object" "2" \
+  "$(printf '%s' "$std" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["policies"]["AIControls"]["SidebarChatbot"]))')"
 check "preferences carry a value and a status" "true" \
   "$(printf '%s' "$std" | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin)["policies"]["Preferences"]["privacy.globalprivacycontrol.enabled"]["Value"]))')"
 check "preference status is default" "default" \
